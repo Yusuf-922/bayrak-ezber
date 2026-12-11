@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="195 dünya ülkesinin bayrak ve Türkçe isimlerini kıta/alt bölge filtreli, çoktan seçmeli, açık uçlu yazma, karışık sınav ve ezber kartlarıyla öğren." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Dünya Bayrakları Ezber (195 Ülke)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="card header-card">
+      <div class="header-top">
+        <div class="brand">
+          <img src="icon-192.png" alt="" class="brand-icon" width="40" height="40" />
+          <div class="brand-text">
+            <h1>Dünya Bayrakları Ezber</h1>
+            <p>195 ülke • Kıta &amp; alt bölge filtreli • Çoktan seçmeli, açık uçlu &amp; ezber kartları</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="btnTheme" type="button" class="btn btn-secondary" title="Tema değiştir">Tema</button>
+          <button id="btnToggleFilters" type="button" class="btn btn-secondary mobile-only">Filtreler</button>
+          <button id="btnResetProgress" type="button" class="btn btn-secondary">Sıfırla</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Öğrenilen</span>
+          <strong id="statMastered" class="stat-value">0 / 195</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Aktif Havuz</span>
+          <strong id="statPool" class="stat-value">195 ülke</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Oturum Skoru</span>
+          <strong id="statSession" class="stat-value">0 / 0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Seri / En İyi</span>
+          <strong id="statStreak" class="stat-value">0 / 0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mode Tabs -->
+    <nav class="mode-tabs" aria-label="Çalışma Modları">
+      <button data-mode="mixed" type="button" class="mode-tab">Karışık Sınav</button>
+      <button data-mode="name_to_flag" type="button" class="mode-tab">İsim → Bayrak (Şıklı)</button>
+      <button data-mode="flag_to_name_open" type="button" class="mode-tab">Bayrak → İsim (Açık Uçlu)</button>
+      <button data-mode="flag_to_name_mc" type="button" class="mode-tab">Bayrak → İsim (Şıklı)</button>
+      <button data-mode="study" type="button" class="mode-tab">Ezber Kartları &amp; Liste</button>
+    </nav>
+
+    <!-- Filters -->
+    <section id="filterPanel" class="card filter-panel">
+      <div class="filter-head">
+        <span class="section-eyebrow">Kıta ve Bölge Filtresi</span>
+        <span id="filterSummary" class="muted-text">Tüm kıtalar • 195 ülke</span>
+      </div>
+
+      <div id="continentPills" class="pill-wrap"></div>
+
+      <div class="filter-controls">
+        <label class="field">
+          <span>Alt Bölge</span>
+          <select id="subregionSelect" class="input-select"></select>
+        </label>
+
+        <label class="field">
+          <span>Tur Soru Sayısı</span>
+          <select id="roundSizeSelect" class="input-select">
+            <option value="10">10 Soru (Hızlı Tur)</option>
+            <option value="20" selected>20 Soru (Standart)</option>
+            <option value="all">Seçili Bölgenin Tamamı</option>
+            <option value="infinite">Sonsuz Karışık Mod</option>
+          </select>
+        </label>
+
+        <label class="check-box">
+          <input id="chkSmartDistractors" type="checkbox" checked />
+          <span>Aynı kıtadan zorlu şıklar</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- QUIZ STAGE -->
+    <main id="quizStage" class="card stage-card">
+      <div class="quiz-topbar">
+        <div class="badge-group">
+          <span id="qModeBadge" class="badge badge-primary">Mod</span>
+          <span id="qRegionBadge" class="badge badge-muted">Bölge</span>
+        </div>
+        <div class="quiz-right">
+          <span id="qCounter" class="counter-text">Soru 1 / 20</span>
+          <button id="btnRestartRound" type="button" class="btn btn-secondary btn-sm">Yeni Tur</button>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div id="qProgressBar" class="progress-fill" style="width: 0%"></div>
+      </div>
+
+      <div id="emptyPoolBox" class="empty-box hidden">
+        <h2>Bu filtrede gösterilecek ülke yok</h2>
+        <p>Yanlış havuzun boş olabilir veya bu bölgedeki tüm ülkeleri öğrenmiş olabilirsin.</p>
+        <button id="btnShowAll" type="button" class="btn btn-primary">Tüm Ülkelere Dön (195)</button>
+      </div>
+
+      <div id="questionContent" class="question-content">
+        <div id="promptArea" class="prompt-area"></div>
+        <div id="interactionArea" class="interaction-area"></div>
+
+        <div id="feedbackArea" class="feedback-box hidden">
+          <div id="feedbackText" class="feedback-text"></div>
+          <div class="feedback-actions">
+            <button id="btnToggleMasteredQ" type="button" class="btn btn-secondary btn-sm">Öğrendim İşaretle</button>
+            <button id="btnNextQ" type="button" class="btn btn-primary btn-sm">Sonraki Soru →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div id="summaryBox" class="summary-box hidden">
+        <div class="summary-head">
+          <h2>Tur Tamamlandı!</h2>
+          <p id="summarySubtitle"></p>
+        </div>
+        <div class="summary-stats">
+          <div class="stat-box center">
+            <span class="stat-label">Doğru</span>
+            <strong id="sumCorrect" class="stat-value text-success">0</strong>
+          </div>
+          <div class="stat-box center">
+            <span class="stat-label">Yanlış</span>
+            <strong id="sumWrong" class="stat-value text-error">0</strong>
+          </div>
+          <div class="stat-box center">
+            <span class="stat-label">Başarı</span>
+            <strong id="sumPct" class="stat-value">%0</strong>
+          </div>
+        </div>
+
+        <div id="sumMistakesWrap" class="mistakes-wrap hidden">
+          <span class="section-eyebrow">Bu Turda Yanlış Yapılanlar</span>
+          <div id="sumMistakesList" class="mistakes-grid"></div>
+        </div>
+
+        <div class="summary-actions">
+          <button id="btnRetryMistakes" type="button" class="btn btn-warning hidden">Sadece Yanlışları Tekrarla</button>
+          <button id="btnNewRound" type="button" class="btn btn-primary">Yeni Karışık Tur Başlat</button>
+        </div>
+      </div>
+
+      <div id="kbdHint" class="kbd-hint">
+        Kısayollar: Çoktan seçmelide <kbd>1</kbd>–<kbd>4</kbd> ile seç, <kbd>Enter</kbd> ile geç.
+      </div>
+    </main>
+
+    <!-- STUDY / FLASHCARDS STAGE -->
+    <section id="studyStage" class="card stage-card hidden">
+      <div class="study-toolbar">
+        <input id="studySearch" type="text" class="input-text" placeholder="Ülke adı, ISO kodu veya bölge ara..." />
+        <label class="check-box compact">
+          <input id="chkHideNames" type="checkbox" />
+          <span>İsimleri gizle (tıklayınca aç)</span>
+        </label>
+        <button id="btnShuffleStudy" type="button" class="btn btn-secondary">Karıştır</button>
+        <span id="studyCount" class="counter-text">195 ülke</span>
+      </div>
+      <div id="studyGrid" class="study-grid"></div>
+    </section>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

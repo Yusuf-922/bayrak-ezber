@@ -1,0 +1,8 @@
+{
+  "appId": "com.bayrakezber.app",
+  "appName": "Bayrak Ezber",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0b1220"
+  }
+}

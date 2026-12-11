@@ -1,0 +1,17 @@
+{
+  "name": "bayrak-ezber",
+  "version": "1.0.0",
+  "description": "195 dünya ülkesinin bayrak ve Türkçe isimlerini ezberleme web/PWA ve Android (Capacitor) uygulaması",
+  "private": true,
+  "scripts": {
+    "cap:sync": "npx cap sync android",
+    "serve": "npx serve www"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}
