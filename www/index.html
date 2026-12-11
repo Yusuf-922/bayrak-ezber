@@ -170,13 +170,81 @@
         <input id="studySearch" type="text" class="input-text" placeholder="Ülke adı, ISO kodu veya bölge ara..." />
         <label class="check-box compact">
           <input id="chkHideNames" type="checkbox" />
-          <span>İsimleri gizle (tıklayınca aç)</span>
+          <span>Listede isimleri gizle</span>
         </label>
-        <button id="btnShuffleStudy" type="button" class="btn btn-secondary">Karıştır</button>
+        <div class="sort-btn-group">
+          <button id="btnOrderStudy" type="button" class="btn btn-secondary btn-sm">Sıralı (A–Z)</button>
+          <button id="btnShuffleStudy" type="button" class="btn btn-secondary btn-sm">Karıştır</button>
+        </div>
+        <button id="btnOpenFullscreen" type="button" class="btn btn-primary btn-sm">Tam Ekran Kartlar</button>
         <span id="studyCount" class="counter-text">195 ülke</span>
       </div>
+      <p class="muted-text" style="margin:0;">Herhangi bir bayrağa tıklayarak tam ekran 3D çevirmeli ezber kartını açabilirsin.</p>
       <div id="studyGrid" class="study-grid"></div>
     </section>
+  </div>
+
+  <!-- FULLSCREEN 3D FLASHCARD OVERLAY -->
+  <div id="fcModal" class="fc-overlay hidden" role="dialog" aria-modal="true" aria-label="Tam Ekran Ezber Kartı">
+    <div class="fc-shell">
+      <div class="fc-topbar">
+        <div class="fc-meta">
+          <span id="fcCounter" class="fc-counter">1 / 195</span>
+          <span id="fcRegion" class="badge badge-muted">Bölge</span>
+        </div>
+        <button id="btnFcClose" type="button" class="btn btn-secondary btn-sm" aria-label="Kapat">✕ Kapat</button>
+      </div>
+
+      <div class="fc-controls-bar">
+        <button id="btnFcOrderToggle" type="button" class="btn btn-secondary btn-sm">Sıralı (A–Z)</button>
+        <button id="btnFcFrontName" type="button" class="btn btn-secondary btn-sm">Ön Yüzde İsim: Kapalı</button>
+        <button id="btnFcMaster" type="button" class="btn btn-secondary btn-sm">Öğrendim</button>
+      </div>
+
+      <div id="fcStage" class="fc-stage">
+        <div id="fcSwipeHintLeft" class="fc-swipe-pill left">← Önceki</div>
+        <div id="fcSwipeHintRight" class="fc-swipe-pill right">Sonraki →</div>
+
+        <div id="fcCardWrap" class="fc-card-wrap">
+          <div id="fcCard" class="fc-card">
+            <!-- Front face -->
+            <div class="fc-face fc-front">
+              <div class="fc-face-top">
+                <span id="fcFrontNum" class="fc-num">#1</span>
+                <span class="fc-tap-hint">Cevabı görmek için karta tıkla</span>
+              </div>
+              <div class="fc-flag-box">
+                <div id="fcFrontFlag" class="flag-sprite"></div>
+              </div>
+              <div id="fcFrontLabel" class="fc-front-label hidden"></div>
+            </div>
+
+            <!-- Back face -->
+            <div class="fc-face fc-back">
+              <div class="fc-face-top">
+                <span id="fcBackNum" class="fc-num">#1 • TR</span>
+                <span class="fc-tap-hint">Ön yüze dönmek için tıkla</span>
+              </div>
+              <div class="fc-back-flag-mini">
+                <div id="fcBackFlag" class="flag-sprite"></div>
+              </div>
+              <div id="fcBackName" class="fc-back-name">Türkiye</div>
+              <div id="fcBackRegion" class="fc-back-region">Asya • Batı Asya (Orta Doğu)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fc-bottombar">
+        <button id="btnFcPrev" type="button" class="btn btn-secondary">← Önceki</button>
+        <button id="btnFcFlip" type="button" class="btn btn-primary">Kartı Çevir</button>
+        <button id="btnFcNext" type="button" class="btn btn-secondary">Sonraki →</button>
+      </div>
+
+      <div class="fc-footer-hint">
+        Kartı sola/sağa kaydırarak veya ok tuşlarıyla geç • Karta dokunarak arka yüzünü çevir
+      </div>
+    </div>
   </div>
 
   <script src="data.js"></script>

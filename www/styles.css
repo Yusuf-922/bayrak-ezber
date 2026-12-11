@@ -423,6 +423,12 @@ kbd {
 /* Study Grid */
 .study-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .study-toolbar .input-text { flex: 1; min-width: 200px; }
+.sort-btn-group { display: inline-flex; gap: 6px; }
+.btn.is-active-toggle {
+  background: var(--primary);
+  color: var(--primary-fg);
+  border-color: var(--primary);
+}
 .study-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
 .flip-card {
   background: var(--surface);
@@ -457,6 +463,169 @@ kbd {
 .flip-sub { font-size: 0.74rem; color: var(--muted); }
 .flip-hidden { font-size: 0.78rem; color: var(--muted); font-style: italic; }
 
+/* Fullscreen 3D Flashcard Overlay */
+.fc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding: calc(14px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.fc-shell {
+  max-width: 720px;
+  width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fc-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fc-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fc-counter { font-size: 0.98rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fc-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.fc-stage {
+  flex: 1;
+  min-height: 280px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1200px;
+  user-select: none;
+  touch-action: none;
+}
+.fc-swipe-pill {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--primary);
+  color: var(--primary-fg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+  z-index: 1;
+}
+.fc-swipe-pill.left { left: 8px; }
+.fc-swipe-pill.right { right: 8px; }
+
+.fc-card-wrap {
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  max-height: 430px;
+  position: relative;
+  z-index: 2;
+  cursor: grab;
+  will-change: transform, opacity;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+.fc-card-wrap.dragging {
+  cursor: grabbing;
+  transition: none;
+}
+.fc-card {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fc-card.is-flipped {
+  transform: rotateY(180deg);
+}
+.fc-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+.fc-back {
+  transform: rotateY(180deg);
+  border-color: var(--primary);
+}
+.fc-face-top {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fc-num { font-size: 0.82rem; font-family: ui-monospace, Consolas, monospace; font-weight: 700; color: var(--muted); }
+.fc-tap-hint { font-size: 0.76rem; color: var(--muted); }
+.fc-flag-box {
+  width: 100%;
+  max-width: 340px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+}
+.fc-front-label {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.fc-back-flag-mini {
+  width: 120px;
+}
+.fc-back-name {
+  font-size: 1.95rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  line-height: 1.2;
+}
+.fc-back-region {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.fc-bottombar {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 10px;
+}
+.fc-bottombar .btn { min-height: 46px; font-size: 0.92rem; }
+.fc-footer-hint {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
 .mobile-only { display: none; }
 
 @media (max-width: 680px) {
@@ -469,4 +638,7 @@ kbd {
   .kbd-hint { display: none; }
   .prompt-country { font-size: 1.45rem; }
   .open-input-row { flex-direction: column; }
+  .fc-card-wrap { max-height: 390px; }
+  .fc-back-name { font-size: 1.55rem; }
+  .fc-front-label { font-size: 1.25rem; }
 }

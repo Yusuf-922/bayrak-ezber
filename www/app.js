@@ -35,7 +35,14 @@
     sessionTotal: 0,
     streak: 0,
     studyOrder: COUNTRIES.map(c => c.i),
-    revealedIds: new Set()
+    studyShuffled: false,
+    revealedIds: new Set(),
+    fcOpen: false,
+    fcDeck: [],
+    fcIndex: 0,
+    fcFlipped: false,
+    fcShowFrontName: false,
+    fcAnimating: false
   };
 
   // Theme init
@@ -547,21 +554,52 @@
     }
   }
 
-  function renderStudyGrid() {
+  function getStudyOrderedList() {
     const pool = getFilteredPool();
     const q = normalizeTr(document.getElementById("studySearch").value);
-    const hideNames = document.getElementById("chkHideNames").checked;
-    const masteredSet = new Set(state.progress.mastered);
-
     const poolById = new Map(pool.map(c => [c.i, c]));
-    const ordered = state.studyOrder
+    return state.studyOrder
       .map(id => poolById.get(id))
       .filter(Boolean)
       .filter(c => {
         if (!q) return true;
         return normalizeTr(c.t).includes(q) || normalizeTr(c.s).includes(q) || normalizeTr(c.c).includes(q) || normalizeTr(c.i).includes(q);
       });
+  }
 
+  function updateStudyOrderButtons() {
+    const btnOrd = document.getElementById("btnOrderStudy");
+    const btnShuf = document.getElementById("btnShuffleStudy");
+    if (btnOrd) btnOrd.classList.toggle("is-active-toggle", !state.studyShuffled);
+    if (btnShuf) btnShuf.classList.toggle("is-active-toggle", state.studyShuffled);
+
+    const btnFcOrd = document.getElementById("btnFcOrderToggle");
+    if (btnFcOrd) {
+      btnFcOrd.textContent = state.studyShuffled ? "Düzen: Karışık (Sıralıya Dön)" : "Düzen: Sıralı (Karıştır)";
+      btnFcOrd.classList.toggle("is-active-toggle", state.studyShuffled);
+    }
+  }
+
+  function setStudyOriginalOrder() {
+    state.studyOrder = COUNTRIES.map(c => c.i);
+    state.studyShuffled = false;
+    updateStudyOrderButtons();
+    renderStudyGrid();
+  }
+
+  function setStudyShuffledOrder() {
+    state.studyOrder = shuffle(COUNTRIES.map(c => c.i));
+    state.studyShuffled = true;
+    updateStudyOrderButtons();
+    renderStudyGrid();
+  }
+
+  function renderStudyGrid() {
+    const hideNames = document.getElementById("chkHideNames").checked;
+    const masteredSet = new Set(state.progress.mastered);
+    const ordered = getStudyOrderedList();
+
+    updateStudyOrderButtons();
     document.getElementById("studyCount").textContent = `${ordered.length} ülke`;
     const grid = document.getElementById("studyGrid");
 
@@ -570,11 +608,11 @@
       return;
     }
 
-    grid.innerHTML = ordered.map(c => {
+    grid.innerHTML = ordered.map((c, idx) => {
       const isM = masteredSet.has(c.i);
       const isRev = !hideNames || state.revealedIds.has(c.i);
       return `
-        <div data-iso="${c.i}" class="flip-card">
+        <div data-iso="${c.i}" data-idx="${idx}" class="flip-card" title="Tam ekran ezber kartını aç">
           <div class="flip-head">
             <span>#${c.n} • ${c.i}</span>
             <button data-master="${c.i}" type="button" class="master-btn ${isM ? "is-mastered" : ""}" title="Öğrendim / Kaldır">${isM ? "✓" : "+"}</button>
@@ -583,7 +621,7 @@
           <div class="flip-body">
             ${isRev
               ? `<div class="flip-name">${c.t}</div><div class="flip-sub">${c.s}</div>`
-              : `<div class="flip-hidden">İsmi görmek için tıkla</div>`
+              : `<div class="flip-hidden">Tam ekran kartı aç</div>`
             }
           </div>
         </div>
@@ -592,11 +630,9 @@
 
     grid.querySelectorAll(".flip-card").forEach(card => {
       card.addEventListener("click", e => {
-        if (e.target.closest(".master-btn") || !hideNames) return;
+        if (e.target.closest(".master-btn")) return;
         const iso = card.dataset.iso;
-        if (state.revealedIds.has(iso)) state.revealedIds.delete(iso);
-        else state.revealedIds.add(iso);
-        renderStudyGrid();
+        openFullscreenFlashcard(iso);
       });
     });
 
@@ -617,6 +653,174 @@
       });
     });
   }
+
+  // Fullscreen 3D Flashcard Modal
+  function openFullscreenFlashcard(startIso = null) {
+    const deck = getStudyOrderedList();
+    if (!deck.length) return;
+    state.fcDeck = deck;
+    const foundIdx = startIso ? deck.findIndex(c => c.i === startIso) : 0;
+    state.fcIndex = foundIdx >= 0 ? foundIdx : 0;
+    state.fcFlipped = false;
+    state.fcOpen = true;
+    state.fcAnimating = false;
+
+    document.getElementById("fcModal").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    renderFullscreenCard();
+  }
+
+  function closeFullscreenFlashcard() {
+    state.fcOpen = false;
+    document.getElementById("fcModal").classList.add("hidden");
+    document.body.style.overflow = "";
+    renderStudyGrid();
+  }
+
+  function renderFullscreenCard() {
+    if (!state.fcDeck.length) {
+      closeFullscreenFlashcard();
+      return;
+    }
+    const c = state.fcDeck[state.fcIndex];
+    const cardEl = document.getElementById("fcCard");
+    cardEl.classList.toggle("is-flipped", state.fcFlipped);
+
+    document.getElementById("fcCounter").textContent = `${state.fcIndex + 1} / ${state.fcDeck.length}`;
+    document.getElementById("fcRegion").textContent = `${c.c} • ${c.s}`;
+    document.getElementById("fcFrontNum").textContent = `#${c.n}`;
+    document.getElementById("fcBackNum").textContent = `#${c.n} • ${c.i}`;
+
+    const fStyle = flagStyle(c);
+    document.getElementById("fcFrontFlag").setAttribute("style", fStyle);
+    document.getElementById("fcBackFlag").setAttribute("style", fStyle);
+
+    const frontLbl = document.getElementById("fcFrontLabel");
+    frontLbl.textContent = c.t;
+    frontLbl.classList.toggle("hidden", !state.fcShowFrontName);
+
+    document.getElementById("fcBackName").textContent = c.t;
+    document.getElementById("fcBackRegion").textContent = `${c.c} • ${c.s}`;
+
+    const btnFront = document.getElementById("btnFcFrontName");
+    btnFront.textContent = state.fcShowFrontName ? "Ön Yüzde İsim: Açık" : "Ön Yüzde İsim: Kapalı";
+    btnFront.classList.toggle("is-active-toggle", state.fcShowFrontName);
+
+    const isM = state.progress.mastered.includes(c.i);
+    const btnM = document.getElementById("btnFcMaster");
+    btnM.textContent = isM ? "✓ Öğrenildi" : "Öğrendim";
+    btnM.classList.toggle("is-active-toggle", isM);
+
+    updateStudyOrderButtons();
+  }
+
+  function flipFullscreenCard() {
+    if (!state.fcOpen || state.fcAnimating) return;
+    state.fcFlipped = !state.fcFlipped;
+    document.getElementById("fcCard").classList.toggle("is-flipped", state.fcFlipped);
+  }
+
+  function stepFullscreenCard(dir) {
+    // dir = +1 (next, card flies left), -1 (prev, card flies right)
+    if (!state.fcOpen || state.fcAnimating || state.fcDeck.length <= 1) return;
+    state.fcAnimating = true;
+    const wrap = document.getElementById("fcCardWrap");
+    const flyX = dir > 0 ? -420 : 420;
+    const flyRot = dir > 0 ? -14 : 14;
+    wrap.classList.remove("dragging");
+    wrap.style.transform = `translateX(${flyX}px) rotate(${flyRot}deg)`;
+    wrap.style.opacity = "0";
+
+    setTimeout(() => {
+      state.fcIndex = (state.fcIndex + dir + state.fcDeck.length) % state.fcDeck.length;
+      state.fcFlipped = false;
+      renderFullscreenCard();
+
+      // Enter smoothly from opposite side
+      wrap.classList.add("dragging");
+      wrap.style.transform = `translateX(${-flyX * 0.35}px) scale(0.96)`;
+      wrap.style.opacity = "0";
+      void wrap.offsetWidth;
+      wrap.classList.remove("dragging");
+      wrap.style.transform = "";
+      wrap.style.opacity = "1";
+
+      setTimeout(() => { state.fcAnimating = false; }, 220);
+    }, 180);
+  }
+
+  // Pointer drag / swipe gesture on fullscreen flashcard
+  (function initFlashcardSwipe() {
+    const wrap = document.getElementById("fcCardWrap");
+    const hintLeft = document.getElementById("fcSwipeHintLeft");
+    const hintRight = document.getElementById("fcSwipeHintRight");
+    let pointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let curX = 0;
+    let moved = false;
+
+    wrap.addEventListener("pointerdown", e => {
+      if (!state.fcOpen || state.fcAnimating || e.button > 0) return;
+      pointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      curX = 0;
+      moved = false;
+      wrap.classList.add("dragging");
+      try { wrap.setPointerCapture(pointerId); } catch (_) {}
+    });
+
+    wrap.addEventListener("pointermove", e => {
+      if (pointerId === null || e.pointerId !== pointerId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 8) moved = true;
+      if (!moved) return;
+      curX = dx;
+      const rot = Math.max(-18, Math.min(18, dx * 0.045));
+      wrap.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
+
+      // Swipe left (dx < 0) => next card; swipe right (dx > 0) => previous card
+      const ratio = Math.min(1, Math.abs(dx) / 90);
+      if (dx < -15) {
+        hintRight.style.opacity = String(ratio);
+        hintLeft.style.opacity = "0";
+      } else if (dx > 15) {
+        hintLeft.style.opacity = String(ratio);
+        hintRight.style.opacity = "0";
+      } else {
+        hintLeft.style.opacity = "0";
+        hintRight.style.opacity = "0";
+      }
+    });
+
+    function finishDrag(e) {
+      if (pointerId === null || (e.pointerId !== undefined && e.pointerId !== pointerId)) return;
+      try { wrap.releasePointerCapture(pointerId); } catch (_) {}
+      pointerId = null;
+      hintLeft.style.opacity = "0";
+      hintRight.style.opacity = "0";
+      wrap.classList.remove("dragging");
+
+      if (!moved) {
+        wrap.style.transform = "";
+        flipFullscreenCard();
+        return;
+      }
+
+      if (curX < -75) {
+        stepFullscreenCard(1);
+      } else if (curX > 75) {
+        stepFullscreenCard(-1);
+      } else {
+        wrap.style.transform = "";
+      }
+    }
+
+    wrap.addEventListener("pointerup", finishDrag);
+    wrap.addEventListener("pointercancel", finishDrag);
+  })();
 
   // Event bindings
   document.getElementById("btnTheme").addEventListener("click", () => {
@@ -700,12 +904,52 @@
     state.revealedIds.clear();
     renderStudyGrid();
   });
-  document.getElementById("btnShuffleStudy").addEventListener("click", () => {
-    state.studyOrder = shuffle(state.studyOrder);
-    renderStudyGrid();
+  document.getElementById("btnOrderStudy").addEventListener("click", () => setStudyOriginalOrder());
+  document.getElementById("btnShuffleStudy").addEventListener("click", () => setStudyShuffledOrder());
+  document.getElementById("btnOpenFullscreen").addEventListener("click", () => openFullscreenFlashcard());
+
+  // Fullscreen modal buttons
+  document.getElementById("btnFcClose").addEventListener("click", () => closeFullscreenFlashcard());
+  document.getElementById("btnFcFlip").addEventListener("click", () => flipFullscreenCard());
+  document.getElementById("btnFcPrev").addEventListener("click", () => stepFullscreenCard(-1));
+  document.getElementById("btnFcNext").addEventListener("click", () => stepFullscreenCard(1));
+  document.getElementById("btnFcFrontName").addEventListener("click", () => {
+    state.fcShowFrontName = !state.fcShowFrontName;
+    renderFullscreenCard();
+  });
+  document.getElementById("btnFcOrderToggle").addEventListener("click", () => {
+    const curIso = state.fcDeck[state.fcIndex]?.i;
+    if (state.studyShuffled) setStudyOriginalOrder();
+    else setStudyShuffledOrder();
+    state.fcDeck = getStudyOrderedList();
+    const newIdx = curIso ? state.fcDeck.findIndex(c => c.i === curIso) : 0;
+    state.fcIndex = newIdx >= 0 ? newIdx : 0;
+    state.fcFlipped = false;
+    renderFullscreenCard();
+  });
+  document.getElementById("btnFcMaster").addEventListener("click", () => {
+    const cur = state.fcDeck[state.fcIndex];
+    if (!cur) return;
+    if (state.progress.mastered.includes(cur.i)) {
+      state.progress.mastered = state.progress.mastered.filter(x => x !== cur.i);
+    } else {
+      state.progress.mastered.push(cur.i);
+      state.progress.mistakes = state.progress.mistakes.filter(x => x !== cur.i);
+    }
+    saveProgress();
+    updateStats();
+    renderContinentPills();
+    renderFullscreenCard();
   });
 
   window.addEventListener("keydown", e => {
+    if (state.fcOpen) {
+      if (e.key === "Escape") { e.preventDefault(); closeFullscreenFlashcard(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); stepFullscreenCard(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); stepFullscreenCard(-1); }
+      else if (e.key === " " || e.key === "Enter") { e.preventDefault(); flipFullscreenCard(); }
+      return;
+    }
     if (state.mode === "study" || !state.currentQ) return;
     const tag = (document.activeElement?.tagName || "").toLowerCase();
     if (tag === "input" || tag === "select" || tag === "textarea") {
